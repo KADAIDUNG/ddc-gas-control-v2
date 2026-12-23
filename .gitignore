@@ -1,0 +1,5 @@
+# Local runtime data & temporary files
+data/
+*.tmp
+.DS_Store
+Thumbs.db

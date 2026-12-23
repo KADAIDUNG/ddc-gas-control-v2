@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DDC GAS CONTROL v2 — Hệ thống Quản lý & Đề nghị Cấp khí</title>
+  <link rel="stylesheet" href="./shared/styles.css" />
+  <style>
+    .portal-hero {
+      text-align: center;
+      padding: 28px 16px 12px;
+    }
+    .portal-hero h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    .portal-hero p {
+      margin: 0 auto;
+      max-width: 620px;
+      color: var(--text-secondary);
+      font-size: 14.5px;
+    }
+    .portal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      margin-top: 24px;
+    }
+    .app-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px 24px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .app-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+    }
+    .app-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 26px;
+      margin-bottom: 12px;
+    }
+    .app-icon.req { background: var(--ddc-red-soft); color: var(--ddc-red); }
+    .app-icon.mgr { background: #eff6ff; color: var(--ddc-blue); }
+    .app-card h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      font-weight: 800;
+    }
+    .app-card p {
+      margin: 0 0 12px;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+    .feature-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .flow-bar {
+      margin-top: 24px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+    }
+    .flow-step {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .flow-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--ddc-red);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .flow-arrow { color: var(--text-muted); font-weight: 700; }
+    @media (max-width: 768px) {
+      .portal-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="ddc-header">
+    <div class="ddc-header-inner">
+      <a class="ddc-brand" href="./">
+        <div class="ddc-logo">DD<span>C</span></div>
+        <div>
+          <div class="ddc-brand-title">DDC GAS CONTROL v2</div>
+          <div class="ddc-brand-sub">ĐẠI DŨNG SHIPYARD · VŨNG TÀU · HỆ THỐNG KHO KHÍ</div>
+        </div>
+      </a>
+      <div class="ddc-header-actions">
+        <span id="conn-pill" class="badge badge-neutral" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.28);">
+          Đang kiểm tra kết nối...
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="max-width: 980px;">
+    <section class="portal-hero">
+      <h1>Chọn ứng dụng làm việc</h1>
+      <p>Hệ thống gồm 2 ứng dụng kết nối thời gian thực: bộ phận sản xuất gửi yêu cầu trên <strong>App Đề nghị</strong>, kho khí duyệt cấp trên <strong>App Quản lý</strong> và tự động gửi thông báo qua <strong>Bot Zalo</strong>.</p>
+    </section>
+
+    <section class="portal-grid">
+      <article class="app-card">
+        <div>
+          <div class="app-icon req">📝</div>
+          <h2>1. App Đề nghị cấp khí</h2>
+          <p>Dành cho tổ sản xuất, công nhân, kỹ sư gửi yêu cầu lấy khí nhanh từ điện thoại hoặc máy tính.</p>
+          <ul class="feature-list">
+            <li>Nhập nhanh 4 thông tin: <strong>Tên, Bộ phận, Loại khí, Số lượng</strong></li>
+            <li>Xem tồn kho khả dụng theo từng loại khí</li>
+            <li>Theo dõi trạng thái <em>Chờ duyệt → Đã duyệt (Đã cấp)</em> trực tiếp</li>
+          </ul>
+        </div>
+        <div class="flex gap-2" style="flex-wrap:wrap;">
+          <a href="./de-nghi/" class="btn btn-primary btn-lg" style="flex:1;">Mở App Đề nghị →</a>
+          <button type="button" id="btn-copy-req-link" class="btn btn-outline btn-lg" title="Sao chép link gửi cho các tổ">Sao chép link</button>
+        </div>
+      </article>
+
+      <article class="app-card">
+        <div>
+          <div class="app-icon mgr">🏭</div>
+          <div class="flex items-center justify-between gap-2">
+            <h2>2. App Quản lý kho khí</h2>
+            <span id="pending-badge" class="badge badge-pending" style="display:none;">0 chờ duyệt</span>
+          </div>
+          <p>Dành cho thủ kho &amp; quản lý điều phối kho khí, duyệt đề nghị, theo dõi nợ phiếu và báo cáo.</p>
+          <ul class="feature-list">
+            <li>Bấm <strong>Duyệt (Cấp)</strong> → tự động trừ tồn kho &amp; ghi nợ phiếu</li>
+            <li>Tự động kích hoạt <strong>Bot Zalo</strong> báo lên Group Zalo</li>
+            <li>Đầy đủ Tổng quan, Giao nhận, Nợ phiếu, Báo cáo &amp; Cấu hình Zalo</li>
+          </ul>
+        </div>
+        <div>
+          <a href="./quan-ly/" class="btn btn-success btn-lg btn-block">Mở App Quản lý →</a>
+        </div>
+      </article>
+    </section>
+
+    <section class="flow-bar">
+      <div class="flow-step"><span class="flow-num">1</span> Gửi đề nghị trên App Đề nghị</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-step"><span class="flow-num">2</span> Kho bấm "Duyệt (Cấp)" trên App Quản lý</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-step"><span class="flow-num" style="background:var(--ddc-zalo);">3</span> Bot Zalo tự động báo lên Group Zalo</div>
+    </section>
+  </main>
+
+  <script src="./shared/store.js"></script>
+  <script>
+    (async function () {
+      const connPill = document.getElementById('conn-pill');
+      const pendingBadge = document.getElementById('pending-badge');
+      const copyBtn = document.getElementById('btn-copy-req-link');
+
+      async function refresh() {
+        const { state, serverConnected, storageMode } = await DDCStore.loadDB();
+        if (storageMode === 'sheets') {
+          connPill.textContent = '● Đã kết nối Google Sheets';
+          connPill.style.background = 'rgba(255,255,255,0.16)';
+          connPill.style.borderColor = 'rgba(255,255,255,0.28)';
+        } else if (storageMode === 'sheets_offline') {
+          connPill.textContent = '● Mất kết nối Google Sheets';
+          connPill.style.background = 'rgba(185,28,28,0.85)';
+          connPill.style.borderColor = 'rgba(254,202,202,0.75)';
+        } else if (serverConnected) {
+          connPill.textContent = '● Đã kết nối máy chủ nội bộ';
+          connPill.style.background = 'rgba(255,255,255,0.16)';
+          connPill.style.borderColor = 'rgba(255,255,255,0.28)';
+        } else {
+          connPill.textContent = '● Chế độ đồng bộ trình duyệt';
+          connPill.style.background = 'rgba(255,255,255,0.16)';
+          connPill.style.borderColor = 'rgba(255,255,255,0.28)';
+        }
+        const pending = (state.requests || []).filter((r) => r.status === 'pending').length;
+        if (pending > 0) {
+          pendingBadge.style.display = 'inline-flex';
+          pendingBadge.textContent = `${pending} đề nghị chờ duyệt`;
+        } else {
+          pendingBadge.style.display = 'none';
+        }
+      }
+
+      copyBtn.addEventListener('click', async () => {
+        const url = DDCStore.buildShareableUrl('./de-nghi/');
+        try {
+          await navigator.clipboard.writeText(url);
+          DDCStore.showToast('Đã sao chép link App Đề nghị!', 'success');
+        } catch (_) {
+          DDCStore.showToast(url, 'success');
+        }
+      });
+
+      DDCStore.onSync(refresh);
+      await refresh();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "name": "ddc-gas-control-v2",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DDC Gas Control v2 — Warehouse Gas Management & Zalo Bot Notification"
+}
