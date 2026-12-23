@@ -18,6 +18,7 @@ app.use(express.json({ limit: '1mb' }));
 
 let zaloApi = null;
 let loginState = 'initializing';
+let latestQrDataUrl = '';
 const sendQueue = [];
 let isProcessingQueue = false;
 
@@ -37,10 +38,22 @@ async function initZalo() {
   }
 
   loginState = 'waiting_qr';
-  console.log('📱 Quét mã QR bên dưới bằng tài khoản Zalo phụ (đã thêm vào Group Kho Khí):');
-  zaloApi = await zalo.loginQR({ qrPath: './zalo-qr.png' }, (event) => {
-    if (event?.type === 0) {
-      console.log('🖼️ Đã xuất file ảnh QR tại: ./zalo-qr.png (mở ảnh này để quét bằng Zalo)');
+  console.log('📱 Quét mã QR tại http://localhost:' + PORT + '/qr bằng tài khoản Zalo phụ (đã thêm vào Group Kho Khí):');
+  zaloApi = await zalo.loginQR({ qrPath: './zalo-qr.png' }, async (event) => {
+    try {
+      if (event?.data?.image) {
+        const b64 = String(event.data.image).replace(/^data:image\/\w+;base64,/, '');
+        latestQrDataUrl = 'data:image/png;base64,' + b64;
+        fs.writeFileSync('./zalo-qr.png', Buffer.from(b64, 'base64'));
+        console.log('🖼️ Đã xuất mã QR tại ./zalo-qr.png và http://localhost:' + PORT + '/qr');
+      } else if (event?.actions?.saveToFile) {
+        await event.actions.saveToFile('./zalo-qr.png');
+        const b64 = fs.readFileSync('./zalo-qr.png').toString('base64');
+        latestQrDataUrl = 'data:image/png;base64,' + b64;
+        console.log('🖼️ Đã xuất mã QR tại ./zalo-qr.png và http://localhost:' + PORT + '/qr');
+      }
+    } catch (e) {
+      console.warn('Lưu QR lỗi:', e.message);
     }
   });
 
@@ -96,6 +109,17 @@ function checkAuth(req, res, next) {
 
 app.get('/health', (_req, res) => {
   res.json({ ok: loginState === 'ready', status: loginState, hasGroupId: Boolean(DEFAULT_GROUP_ID) });
+});
+
+app.get('/qr', (_req, res) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  if (loginState === 'ready') {
+    return res.send('<!doctype html><html lang="vi"><body style="font-family:Segoe UI,sans-serif;text-align:center;padding:40px;"><h2 style="color:#0f766e;">✅ Bot Zalo đã đăng nhập thành công!</h2><p>Bạn có thể đóng trang này hoặc xem danh sách Group tại <a href="/groups">/groups</a>.</p></body></html>');
+  }
+  if (!latestQrDataUrl) {
+    return res.send('<!doctype html><html lang="vi"><head><meta http-equiv="refresh" content="2"></head><body style="font-family:Segoe UI,sans-serif;text-align:center;padding:40px;"><h3>⏳ Đang tạo mã QR Zalo...</h3></body></html>');
+  }
+  res.send(`<!doctype html><html lang="vi"><head><meta http-equiv="refresh" content="5"><title>Quét QR Đăng nhập Bot Zalo</title></head><body style="font-family:Segoe UI,sans-serif;text-align:center;padding:30px;background:#f4f6f9;"><div style="max-width:380px;margin:0 auto;background:#fff;padding:24px;border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,0.08);"><h2 style="margin:0 0 8px;color:#0068ff;">Quét QR đăng nhập Bot Zalo</h2><p style="margin:0 0 16px;color:#475569;font-size:14px;">Mở Zalo trên điện thoại (nick phụ đã vào Group Kho Khí) → Quét mã QR bên dưới:</p><img src="${latestQrDataUrl}" alt="Zalo QR" style="width:260px;height:260px;border:1px solid #e2e8f0;border-radius:12px;" /><p style="margin:14px 0 0;color:#64748b;font-size:12.5px;">Trang tự làm mới mỗi 5 giây sau khi bạn bấm xác nhận trên điện thoại.</p></div></body></html>`);
 });
 
 // Tra cứu nhanh danh sách Group Zalo và ID để cấu hình ZALO_GROUP_ID
