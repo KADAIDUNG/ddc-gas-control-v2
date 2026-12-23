@@ -378,19 +378,107 @@ function doGet(e) {
   }
 }
 
+function handleZaloNotify(parsed) {
+  var mode = String(parsed.mode || 'webhook');
+  var message = String(parsed.message || '').trim();
+  if (!message) {
+    return jsonOutput({ ok: false, error: 'Thiếu nội dung tin nhắn (message).' });
+  }
+
+  if (mode === 'webhook') {
+    var targetUrl = String(parsed.webhookUrl || '').trim();
+    if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
+      return jsonOutput({ ok: false, error: 'Webhook URL không hợp lệ (phải bắt đầu bằng https:// hoặc http://).' });
+    }
+    var headers = {};
+    if (parsed.webhookToken) {
+      headers['Authorization'] = 'Bearer ' + String(parsed.webhookToken).trim();
+    }
+    var bodyObj = {
+      event: 'gas_request_approved',
+      groupName: String(parsed.groupName || ''),
+      message: message,
+      text: message,
+      data: parsed.data || {}
+    };
+    var resp = UrlFetchApp.fetch(targetUrl, {
+      method: 'post',
+      contentType: 'application/json; charset=utf-8',
+      headers: headers,
+      payload: JSON.stringify(bodyObj),
+      muteHttpExceptions: true
+    });
+    var code = resp.getResponseCode();
+    var respText = String(resp.getContentText() || '');
+    if (code < 200 || code >= 300) {
+      return jsonOutput({
+        ok: false,
+        error: 'Webhook Zalo trả về lỗi HTTP ' + code + ': ' + respText.substring(0, 180)
+      });
+    }
+    return jsonOutput({
+      ok: true,
+      detail: 'Đã gửi qua Apps Script → Webhook Zalo (HTTP ' + code + ').'
+    });
+  }
+
+  if (mode === 'zalo_oa') {
+    var token = String(parsed.oaAccessToken || '').trim();
+    var groupId = String(parsed.oaGroupId || '').trim();
+    if (!token || !groupId) {
+      return jsonOutput({ ok: false, error: 'Chưa nhập đủ OA Access Token và Group ID.' });
+    }
+    var oaResp = UrlFetchApp.fetch('https://openapi.zalo.me/v3.0/oa/group/message', {
+      method: 'post',
+      contentType: 'application/json; charset=utf-8',
+      headers: { access_token: token },
+      payload: JSON.stringify({
+        recipient: { group_id: groupId },
+        message: { text: message }
+      }),
+      muteHttpExceptions: true
+    });
+    var oaCode = oaResp.getResponseCode();
+    var oaJson = {};
+    try { oaJson = JSON.parse(oaResp.getContentText() || '{}'); } catch (_) {}
+    if (oaCode < 200 || oaCode >= 300 || (typeof oaJson.error === 'number' && oaJson.error !== 0)) {
+      return jsonOutput({
+        ok: false,
+        error: 'Zalo OA API lỗi: ' + (oaJson.message || ('HTTP ' + oaCode))
+      });
+    }
+    return jsonOutput({
+      ok: true,
+      detail: 'Đã gửi qua Apps Script → Zalo OA Group API.'
+    });
+  }
+
+  return jsonOutput({ ok: false, error: 'Chế độ Bot Zalo không hỗ trợ: ' + mode });
+}
+
 function doPost(e) {
+  var rawBody = (e && e.postData && e.postData.contents) ? e.postData.contents : '';
+  if (!rawBody) return jsonOutput({ ok: false, error: 'Body rỗng.' });
+
+  var parsed;
+  try {
+    parsed = JSON.parse(rawBody);
+  } catch (_) {
+    return jsonOutput({ ok: false, error: 'JSON không hợp lệ.' });
+  }
+
+  // Relay Bot Zalo trực tiếp từ Apps Script (chạy tốt trên GitHub Pages, không bị CORS)
+  if (parsed && parsed.action === 'zalo_notify') {
+    try {
+      return handleZaloNotify(parsed);
+    } catch (zErr) {
+      return jsonOutput({ ok: false, error: 'Lỗi gửi Bot Zalo từ Apps Script: ' + String(zErr && zErr.message ? zErr.message : zErr) });
+    }
+  }
+
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(15000);
-    var rawBody = (e && e.postData && e.postData.contents) ? e.postData.contents : '';
-    if (!rawBody) return jsonOutput({ ok: false, error: 'Body rỗng.' });
-
-    var parsed;
-    try {
-      parsed = JSON.parse(rawBody);
-    } catch (_) {
-      return jsonOutput({ ok: false, error: 'JSON không hợp lệ.' });
-    }
 
     var incomingState = (parsed && parsed.state) ? parsed.state : parsed;
     var expectedRevision = parseExpectedRevision(parsed ? parsed.expectedRevision : undefined);

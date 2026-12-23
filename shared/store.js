@@ -916,33 +916,50 @@
       logEntry.status = 'simulated';
       logEntry.detail = 'Đã gửi vào mô phỏng Group Zalo (chưa cấu hình Webhook/OA thực).';
     } else if (mode === 'webhook' || mode === 'zalo_oa') {
+      const sheetsUrl = getSheetsUrl();
+      const requestBody = {
+        action: 'zalo_notify',
+        mode,
+        webhookUrl: cfg.webhookUrl,
+        webhookToken: cfg.webhookToken,
+        oaAccessToken: cfg.oaAccessToken,
+        oaGroupId: cfg.oaGroupId,
+        groupName: cfg.groupName,
+        message,
+        data: payload
+      };
       try {
-        const res = await fetch('/api/zalo-notify', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            mode,
-            webhookUrl: cfg.webhookUrl,
-            webhookToken: cfg.webhookToken,
-            oaAccessToken: cfg.oaAccessToken,
-            oaGroupId: cfg.oaGroupId,
-            groupName: cfg.groupName,
-            message,
-            data: payload
-          })
-        });
-        const result = await res.json().catch(() => ({}));
-        if (res.ok && result.ok) {
+        let res;
+        let result;
+        if (sheetsUrl) {
+          // Relay through Google Apps Script so Bot Zalo works on GitHub Pages with zero CORS
+          res = await fetchWithTimeout(sheetsUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(requestBody)
+          });
+          result = await parseAppsScriptJson(res);
+        } else {
+          res = await fetch('/api/zalo-notify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(requestBody)
+          });
+          result = await res.json().catch(() => ({}));
+        }
+        if (res.ok && result && result.ok) {
           logEntry.status = 'sent';
           logEntry.detail = result.detail || 'Đã gửi thành công tới Group Zalo.';
         } else {
           logEntry.status = 'error';
-          logEntry.detail = result.error || `Lỗi kết nối Zalo API (HTTP ${res.status}).`;
+          logEntry.detail = (result && result.error) || `Lỗi kết nối Zalo API (HTTP ${res.status}).`;
         }
       } catch (err) {
         const reason = err && err.message ? err.message : 'Lỗi kết nối mạng';
         logEntry.status = 'error';
-        logEntry.detail = `Không gọi được /api/zalo-notify (${reason}). Chạy qua server.ps1 hoặc Vercel để gửi thật.`;
+        logEntry.detail = sheetsUrl
+          ? `Không gửi được qua Google Apps Script (${reason}).`
+          : `Không gọi được /api/zalo-notify (${reason}). Hãy kết nối Google Sheets hoặc chạy qua server.ps1.`;
       }
     } else {
       logEntry.status = 'error';

@@ -3,3 +3,9 @@ data/
 *.tmp
 .DS_Store
 Thumbs.db
+
+# Zalo bridge secrets & dependencies
+zalo-bridge/node_modules/
+zalo-bridge/.env
+zalo-bridge/session.json
+zalo-bridge/zalo-qr.png
