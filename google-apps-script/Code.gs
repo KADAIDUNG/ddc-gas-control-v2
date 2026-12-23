@@ -15,7 +15,14 @@
  * ============================================================================
  */
 
+var SPREADSHEET_ID = '1Gee9NfCRuGr9aRfWKeBAyZy0XRdgJFv846gtt-vSy8s';
 var SHEET_RAW = '_RawState';
+
+function getTargetSpreadsheet() {
+  var active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) return active;
+  return SpreadsheetApp.openById(SPREADSHEET_ID);
+}
 var SHEET_STOCK = 'Data_SoLuong';
 var SHEET_REQUESTS = 'DeNghi';
 var SHEET_TRANSACTIONS = 'LichSuCapPhat';
@@ -354,7 +361,7 @@ function doGet(e) {
   var lock = null;
   try {
     var action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action) : 'load';
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = getTargetSpreadsheet();
     if (action === 'ping') {
       return jsonOutput({
         ok: true,
@@ -488,7 +495,7 @@ function doPost(e) {
       return jsonOutput({ ok: false, error: 'Dữ liệu không đúng cấu trúc DDC GAS CONTROL.' });
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = getTargetSpreadsheet();
     var currentState = readRawState(ss);
     var currentRev = (currentState && Number(currentState.revision) > 0) ? Number(currentState.revision) : 0;
 
