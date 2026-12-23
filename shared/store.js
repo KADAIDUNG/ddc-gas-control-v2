@@ -7,7 +7,7 @@
 (function (global) {
   const STORAGE_KEY = 'ddc_gas_control_v2_db';
   const SHEETS_URL_KEY = 'ddc_gas_control_v2_sheets_url';
-  const DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbwV__F7cvtbtys8zuLv4XSfVLOwfepgXdv5-mNPn_0EUCu4ejbwUSc-in6oUrvIalmw/exec';
+  const DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbxbAXrUTXsCWUw8B5t4eygdvuObA38S_aAo4PyR74hkdA-D8eG0PmDCJrbRmzSVcI5vZg/exec';
   const ID_COUNTERS_KEY = 'ddc_gas_control_v2_id_counters';
   const CHANNEL_NAME = 'ddc_gas_control_v2_sync';
   const ALLOWED_TOAST_TYPES = new Set(['success', 'error', 'warn', 'zalo', 'info']);
